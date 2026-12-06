@@ -1,10 +1,11 @@
 
 "use client";
-
+import {createSession} from '../../libImade/sessions'
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { MagneticButton } from "@/components/motion/button/magnetic";
 
-export default function CreateSessionForm() {
+export default function CreateSessionForm({ onCreated }: { onCreated?: () => void } = {}) {
     const router = useRouter();
 
     const [title, setTitle] = useState("");
@@ -13,63 +14,44 @@ export default function CreateSessionForm() {
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
-        e.preventDefault();
+    e.preventDefault();
 
-        setError("");
+    setError("");
 
-        if (!title.trim() || !description.trim()) {
-            setError("Title and description are required");
-            return;
-        }
-
-        setIsSubmitting(true);
-
-
-        // Send a POST request to the backend to create a new session
-        try {
-            const response = await fetch(
-                `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/sessions`,
-                {
-                    method: "POST",
-                    credentials: "include",
-                    headers: {
-                        "Content-Type": "application/json"
-                    },
-                    body: JSON.stringify({
-                        title: title.trim(),
-                        description: description.trim()
-                    })
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error("Failed to create session");
-            }
-
-            setTitle("");
-            setDescription("");
-
-
-            // Refresh the page to show the new session
-            router.refresh();
-        } catch (error) {
-            setError("Something went wrong. Please try again.");
-        } finally {
-            setIsSubmitting(false);
-        }
+    if (!title.trim() || !description.trim()) {
+        setError("Title and description are required");
+        return;
     }
+
+    setIsSubmitting(true);
+
+    try {
+        await createSession(title, description);
+
+        setTitle("");
+        setDescription("");
+
+        router.refresh();
+        onCreated?.();
+
+    } catch (error) {
+        setError("Something went wrong. Please try again.");
+    } finally {
+        setIsSubmitting(false);
+    }
+}
 
     return (
         <form
             onSubmit={handleSubmit}
-            className="mb-8 rounded-lg border p-6"
+            className="grid gap-4"
         >
-            <h2 className="mb-4 text-xl font-semibold">
+            <h2 id="create-session-title" className="text-xl font-semibold">
                 Create New Session
             </h2>
 
-            <div className="mb-4">
-                <label htmlFor="title" className="block mb-2">
+            <div>
+                <label htmlFor="title" className="mb-1.5 block text-sm font-medium">
                     Session Title
                 </label>
 
@@ -79,13 +61,13 @@ export default function CreateSessionForm() {
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Fixing JWT Authentication"
-                    className="w-full rounded-lg border p-3"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-emerald-600"
                     required
                 />
             </div>
 
-            <div className="mb-4">
-                <label htmlFor="description" className="block mb-2">
+            <div>
+                <label htmlFor="description" className="mb-1.5 block text-sm font-medium">
                     Description
                 </label>
 
@@ -94,25 +76,26 @@ export default function CreateSessionForm() {
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="What are you working on?"
-                    className="w-full rounded-lg border p-3"
+                    className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-emerald-600"
                     rows={4}
                     required
                 />
             </div>
 
             {error && (
-                <p className="mb-4 text-sm text-red-500">
+                <p className="text-sm text-destructive" role="alert">
                     {error}
                 </p>
             )}
 
-            <button
+            <MagneticButton
                 type="submit"
+                magneticClassName="w-fit"
                 disabled={isSubmitting}
-                className="rounded-lg bg-blue-600 px-4 py-2 text-white disabled:opacity-50"
+                className="w-fit rounded-full bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 dark:bg-emerald-300 dark:text-emerald-950 dark:hover:bg-emerald-200"
             >
                 {isSubmitting ? "Creating..." : "Create Session"}
-            </button>
+            </MagneticButton>
         </form>
     );
 }

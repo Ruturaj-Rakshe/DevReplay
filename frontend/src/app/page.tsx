@@ -1,30 +1,83 @@
-import Link from "next/dist/client/link";
+import type { Metadata } from "next";
+import { WaveText } from "@/components/arc/wave-text/wave-text";
+import { AsciiFluid } from "@/components/ui/ascii-fluid";
+import AsciiFooter from "@/components/ui/ascii-footer";
 
+import { DevReplayBlogSection } from "./devreplay-blog-section";
+import { DevReplayFaqSection } from "./devreplay-faq-section";
+import { LaptopShowcase } from "./laptop-showcase";
+import "./landing.css";
+
+export const metadata: Metadata = {
+  title: "DevReplay",
+  description: "Record your coding sessions, save your solutions, and revisit what you learned.",
+};
 
 export default function Home() {
-    return (
-        <main className="min-h-screen p-8">
-            <h1 className="text-3xl font-bold">
-                DevReplay
-            </h1>
+  return (
+    <div className="devreplay-landing">
+      <AsciiFluid
+        className="devreplay-landing-fluid fixed"
+        charset=" .:-=+*#%@"
+        theme="dark"
+        backgroundColor="#020604"
+        color="#39ff70"
+        cellSize={11}
+        maxRenderPixels={1_000_000}
+        maxFps={30}
+        force={0.75}
+        brush={0.62}
+      />
 
-            <p className="mt-4 text-xl">
-                Your Coding Journey, Remembered.
-            </p>
-
-            <p className="mt-3 text-gray-500">
-                Record your coding sessions, document
-                your solutions, and rediscover what
-                you've learned.
-            </p>
-
-            <Link
-                href="/sessions"
-                className="mt-6 inline-block rounded-lg bg-blue-600 px-4 py-2 text-white"
-            >
-                View My Sessions
-            </Link>
-        </main>
-    );
+      <main>
+        <section id="home" tabIndex={-1} className="devreplay-hero">
+          <WaveText
+            as="h1"
+            text="DevReplay"
+            variant="wave"
+            trigger="both"
+            amplitude={0.2}
+            stagger={0.045}
+            color="#8cffad"
+            className="devreplay-title"
+          />
+        </section>
+        <LaptopShowcase />
+        <DevReplayBlogSection />
+        <DevReplayFaqSection />
+      </main>
+      <div id="footer" tabIndex={-1}>
+        <AsciiFooter
+          brand="DevReplay"
+          tagline="Record your coding sessions and revisit the fixes that worked."
+          columns={[
+            { title: "Explore", links: [
+              { label: "Blogs", href: "#devreplay-blog-heading" },
+              { label: "FAQs", href: "#devreplay-faq-heading" },
+            ] },
+            { title: "Account", links: [
+              { label: "Log in", href: "/login" },
+              { label: "Sign up", href: "/signup" },
+            ] },
+          ]}
+          socials={[]}
+          copyright="Â© DevReplay"
+          backdrop={false}
+          autoplay={false}
+          defaultTheme="dark"
+          className="devreplay-footer"
+          colors={{
+            bgDark: "#07110b",
+            inkDark: "#baffc8",
+            mutedDark: "#a9c8b1",
+            lineDark: "#234331",
+            pillDark: "#152c1e",
+            knobDark: "#244332",
+            iconDark: "#baffc8",
+            accent: "#39ff70",
+          }}
+        />
+      </div>
+    </div>
+  );
 }
-

@@ -1,13 +1,13 @@
 "use client"
 import { SignUpForm, SignUpValues } from "@/components/motion/signup-form";
-import { useRouter } from "next/navigation";
+import { useAnimatedNavigation } from "@/components/ui/page-transition";
 
 import { useState } from "react";
 
 export default function SignUpPage() {
     const [errorMessage, setErrorMessage] = useState("");
     const [successMessage, setSuccessMessage] = useState("");
-    const router = useRouter();
+    const navigate = useAnimatedNavigation();
 
 
     async function handleSubmit(values: SignUpValues): Promise<void> {
@@ -38,7 +38,7 @@ export default function SignUpPage() {
                 );
             }
             setSuccessMessage(`Account created for ${result.username}. You can now log in.`)
-            router.replace("/sessions");
+            navigate("/sessions", { replace: true });
             
         } catch (error) {
             setErrorMessage(error instanceof Error ? error.message : "Could not create your account.",);
@@ -46,7 +46,7 @@ export default function SignUpPage() {
         }
     }
     return (
-        <main className="grid min-h-dvh place-items-center bg-linear-to-br from-indigo-50 via-white to-sky-50 px-4 py-6">
+        <main className="grid min-h-dvh place-items-center bg-linear-to-br from-indigo-50 via-white to-sky-50 dark:from-zinc-950 dark:via-neutral-950 dark:to-slate-950 px-4 py-6">
             <SignUpForm
                 mode="signup"
                 strengthMeter
@@ -64,8 +64,8 @@ export default function SignUpPage() {
                     strengthStrong: "Excellent",
                 }}
                 classNames={{
-                    root: "gap-3 border-indigo-100 bg-white p-4 text-black shadow-xl shadow-indigo-950/10 [--foreground:#000] [--destructive:#b91c1c] sm:p-5",
-                    strength: "rounded-lg bg-indigo-50 px-2 py-1.5",
+                    root: "gap-3 border-indigo-100 bg-white p-4 text-black shadow-xl shadow-indigo-950/10 [--foreground:#000] [--destructive:#b91c1c] dark:border-zinc-800 dark:bg-zinc-900 dark:text-white dark:[--foreground:#fafafa] dark:[--destructive:#fca5a5] sm:p-5",
+                    strength: "rounded-lg bg-indigo-50 dark:bg-zinc-800 px-2 py-1.5",
                     submit:
                         "bg-indigo-600 text-white transition-[background-color,box-shadow] duration-200 hover:bg-indigo-500 hover:shadow-lg hover:shadow-indigo-500/30 focus-visible:ring-indigo-500",
                 }}

@@ -20,3 +20,4 @@ export interface LoginUserInput {
     email: string;
     passwordPutByTheUser: string;
 }
+

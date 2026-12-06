@@ -128,3 +128,18 @@
     @apply font-sans;
   }
 }
+/* Bridge native reloads and full-document history restores until the canvas mounts. */
+html[data-ascii-arrival] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: #04100a;
+  pointer-events: none;
+  animation: ascii-arrival-fallback 400ms 5s both;
+}
+
+@keyframes ascii-arrival-fallback {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}

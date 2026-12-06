@@ -4,7 +4,6 @@ import { Check, Loader2, X } from "lucide-react";
 import {
   AnimatePresence,
   motion,
-  useReducedMotion,
   type Variants,
 } from "motion/react";
 import {
@@ -15,6 +14,7 @@ import {
   useState,
 } from "react";
 import { EASE_OUT, SPRING_SWAP } from "@/lib/ease";
+import { useHydratedReducedMotion } from "@/lib/hooks/use-hydrated-reduced-motion";
 import { useMessages } from "@/lib/i18n";
 import { Button, type ButtonProps } from "./base";
 
@@ -80,7 +80,7 @@ const ICON_VARIANTS: Variants = {
 };
 
 function IconSlot({ keyId, children }: { keyId: string; children: ReactNode }) {
-  const reduce = useReducedMotion();
+  const reduce = useHydratedReducedMotion();
   return (
     <motion.span
       key={keyId}
@@ -103,7 +103,7 @@ function TextSlot({
   value: string;
   children: ReactNode;
 }) {
-  const reduce = useReducedMotion();
+  const reduce = useHydratedReducedMotion();
   const measureRef = useRef<HTMLSpanElement>(null);
   const [width, setWidth] = useState<number>();
   const label = typeof children === "string" ? children : null;

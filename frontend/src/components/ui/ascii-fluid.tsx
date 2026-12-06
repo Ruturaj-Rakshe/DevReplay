@@ -7,11 +7,15 @@ export type AsciiFluidTheme = "light" | "dark" | "auto"
 
 export type AsciiFluidOptions = {
   /**
-   * Brightness ramp (sparse → dense). Default is a full letter/symbol map.
+   * Brightness ramp (sparse â†’ dense). Default is a full letter/symbol map.
    */
   charset?: string
   /** Glyph cell size in CSS pixels. Default `12` */
   cellSize?: number
+  /** Optional cap on the number of pixels in the canvas backing store. */
+  maxRenderPixels?: number
+  /** Optional cap on rendered frames per second. */
+  maxFps?: number
   /** Ink color (hex). Default follows theme. */
   color?: string
   /** Stage color (hex). Default follows theme. */
@@ -20,7 +24,7 @@ export type AsciiFluidOptions = {
   force?: number
   /** How quickly trails fade (higher = vanish sooner). Default `0.05` */
   dissipation?: number
-  /** Trail brush size 0–1. Default `0.55` */
+  /** Trail brush size 0â€“1. Default `0.55` */
   brush?: number
   /** Soft ambient swirl when idle. Default `true` */
   animate?: boolean
@@ -38,7 +42,7 @@ export type AsciiFluidInstance = {
   destroy: () => void
 }
 
-/** Sparse → dense brightness ramp (letters + symbols). */
+/** Sparse â†’ dense brightness ramp (letters + symbols). */
 export const DEFAULT_CHARSET =
   " .'`^\",:;Il!i><~+_-?][}{1)(|\\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$"
 
@@ -217,7 +221,7 @@ void main() {
 
   float alpha = glyph * smoothstep(0.02, 0.12, dens);
 
-  // Paper → soft ink wash → sharp ASCII on top
+  // Paper â†’ soft ink wash â†’ sharp ASCII on top
   float wash = glow * 0.22;
   vec3 col = mix(u_paper, u_ink, wash);
   col = mix(col, u_ink, clamp(alpha, 0.0, 1.0));
@@ -592,6 +596,7 @@ export function createAsciiFluid(
   let lost = false
   let onScreen = true
   let last = performance.now()
+  let pixelRatio = 1
   const start = last
 
   function wake() {
@@ -610,19 +615,24 @@ export function createAsciiFluid(
     cancelAnimationFrame(raf)
     raf = 0
     last = performance.now()
-    tick(last)
+    tick(last, true)
   }
 
   /** Returns whether the backing size changed (which clears the canvas). */
   const resize = () => {
     const parent = canvas.parentElement
     if (!parent) return false
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+
     const w = parent.clientWidth
     const h = parent.clientHeight
     if (w <= 0 || h <= 0) return false
-    const width = Math.max(1, Math.floor(w * dpr))
-    const height = Math.max(1, Math.floor(h * dpr))
+    pixelRatio = Math.min(
+      window.devicePixelRatio || 1,
+      2,
+      options.maxRenderPixels ? Math.sqrt(Math.max(1, options.maxRenderPixels) / (w * h)) : Infinity
+    )
+    const width = Math.max(1, Math.floor(w * pixelRatio))
+    const height = Math.max(1, Math.floor(h * pixelRatio))
     canvas.style.width = `${w}px`
     canvas.style.height = `${h}px`
     if (width === canvas.width && height === canvas.height) return false
@@ -666,13 +676,19 @@ export function createAsciiFluid(
   const parentEl = canvas.parentElement
   parentEl?.addEventListener("pointerleave", onLeave, { passive: true })
 
-  const tick = (now: number) => {
+  const tick = (now: number, forceDraw = false) => {
     raf = 0
     if (destroyed || lost) return
     // Off screen or in a hidden tab: stop until an observer wakes the loop.
     if (!onScreen || document.visibilityState === "hidden") return
     reduce = mqReduce.matches
-    const dt = Math.min(Math.max(0, (now - last) / 1000), 0.033)
+    const elapsed = Math.max(0, now - last)
+    const frameInterval = options.maxFps ? 1000 / Math.max(1, options.maxFps) : 0
+    if (!forceDraw && !reduce && elapsed + 1 < frameInterval) {
+      raf = requestAnimationFrame(tick)
+      return
+    }
+    const dt = Math.min(elapsed / 1000, frameInterval ? 0.05 : 0.033)
     last = now
     const time = (now - start) / 1000
     const p = options
@@ -874,7 +890,7 @@ export function createAsciiFluid(
       canvas.height
     )
     const cell =
-      Math.max(7, p.cellSize) * Math.min(window.devicePixelRatio || 1, 2)
+      Math.max(7, p.cellSize) * pixelRatio
     gl.uniform2f(gl.getUniformLocation(display.program, "u_cell"), cell, cell)
     gl.uniform1f(
       gl.getUniformLocation(display.program, "u_charCount"),
@@ -944,8 +960,10 @@ export function createAsciiFluid(
 
   return {
     setOptions(next) {
+      const previousBudget = options.maxRenderPixels
       options = { ...options, ...next }
-      wake()
+      if (options.maxRenderPixels !== previousBudget && resize()) redraw()
+      else wake()
     },
     destroy() {
       destroyed = true
@@ -1011,6 +1029,8 @@ export function AsciiFluid({
   className,
   charset = DEFAULT_CHARSET,
   cellSize = 12,
+  maxRenderPixels,
+  maxFps,
   color,
   backgroundColor,
   force = 1,
@@ -1029,6 +1049,8 @@ export function AsciiFluid({
     instanceRef.current = createAsciiFluid(canvas, {
       charset,
       cellSize,
+      maxRenderPixels,
+      maxFps,
       color,
       backgroundColor,
       force,
@@ -1050,6 +1072,8 @@ export function AsciiFluid({
     instanceRef.current?.setOptions({
       charset,
       cellSize,
+      maxRenderPixels,
+      maxFps,
       color,
       backgroundColor,
       force,
@@ -1062,6 +1086,8 @@ export function AsciiFluid({
   }, [
     charset,
     cellSize,
+    maxRenderPixels,
+    maxFps,
     color,
     backgroundColor,
     force,

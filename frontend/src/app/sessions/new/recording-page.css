@@ -1,0 +1,21 @@
+﻿html:has(.recording-page) {
+  overflow-y: hidden;
+}
+
+.recording-page {
+  height: calc(100dvh - var(--navbar-clearance, 0px));
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
+  overflow: clip;
+  padding-block: clamp(0.5rem, 3dvh, 2rem);
+}
+
+.recording-page:has(video, [role="alert"]) {
+  grid-template-rows: auto;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.recording-page::-webkit-scrollbar {
+  display: none;
+}

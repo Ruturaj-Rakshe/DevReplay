@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Button } from "@/components/motion/button";
+import { useAnimatedNavigation } from "@/components/ui/page-transition";
+import { MagneticButton } from "@/components/motion/button/magnetic";
 
 export default function LogoutButton() {
-  const router = useRouter();
+  const navigate = useAnimatedNavigation();
   const [loggingOut, setLoggingOut] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -23,7 +23,7 @@ export default function LogoutButton() {
         throw new Error("Could not log out. Please try again.");
       }
 
-      router.replace("/login");
+      navigate("/", { replace: true });
     } catch {
       setErrorMessage("Could not log out. Please try again.");
       setLoggingOut(false);
@@ -32,9 +32,9 @@ export default function LogoutButton() {
 
   return (
     <div>
-      <Button type="button" onClick={handleLogout} disabled={loggingOut}>
+      <MagneticButton strength={0.55} size="sm" type="button" onClick={handleLogout} disabled={loggingOut}>
         {loggingOut ? "Logging out…" : "Log out"}
-      </Button>
+      </MagneticButton>
       {errorMessage && <p role="alert">{errorMessage}</p>}
     </div>
   );

@@ -10,6 +10,14 @@ import {
   createSessionSchema,
   updateSessionSchema,
 } from "../validators/session.validator.js";
+import {
+  getSubtitlesFromS3,
+  getTranscriptFromS3,
+  getTranscriptionOutputKey,
+  getTranscriptionJob,
+  startTranscription,
+} from "../services/transcriptionService.js";
+import { updateSessionById } from "../repositories/sessionRepositories.js";
 
 export async function getSessionsController(
   req: Request,
@@ -18,11 +26,11 @@ export async function getSessionsController(
   try {
     const userId = req.session.userId;
 
-    if(userId === undefined){
-        res.status(401).json({
-            message: "Authentication required"
-        })
-        return;
+    if (userId === undefined) {
+      res.status(401).json({
+        message: "Authentication required",
+      });
+      return;
     }
     const sessions = await getAllSessions(userId);
 
@@ -59,7 +67,7 @@ export async function createNewSessionController(
 
     if (userId === undefined) {
       res.status(401).json({ message: "Login Required" });
-      return
+      return;
     }
 
     const newSession = await createSession(result.data, userId);
@@ -86,9 +94,9 @@ export async function getAParticularSessionController(
 
     const userId = req.session.userId;
 
-    if(userId === undefined){
-        res.status(401).json({message: "Authentication required"});
-        return;
+    if (userId === undefined) {
+      res.status(401).json({ message: "Authentication required" });
+      return;
     }
 
     const session = await getASession(sessionId, userId);
@@ -132,19 +140,23 @@ export async function updateAParticularSessionController(
     const userId = req.session.userId;
 
     if (userId === undefined) {
-        res.status(401).json({
-            message: "Authentication required"
-        });
-        return;
+      res.status(401).json({
+        message: "Authentication required",
+      });
+      return;
     }
 
     const { title, description, status } = dataToBeUpdated.data;
 
-    const updatedSession = await updateASession(sessionId, {
-      ...(title !== undefined ? { title } : {}),
-      ...(description !== undefined ? { description } : {}),
-      ...(status !== undefined ? { status } : {}),
-    }, userId);
+    const updatedSession = await updateASession(
+      sessionId,
+      {
+        ...(title !== undefined ? { title } : {}),
+        ...(description !== undefined ? { description } : {}),
+        ...(status !== undefined ? { status } : {}),
+      },
+      userId,
+    );
 
     if (!updatedSession) {
       res.status(404).json({ message: "Session not found" });
@@ -181,9 +193,9 @@ export async function deleteAParticularSessionController(
 
     const userId = req.session.userId;
 
-    if(userId === undefined){
-        res.status(401).json({message: "Authentication required"});
-        return
+    if (userId === undefined) {
+      res.status(401).json({ message: "Authentication required" });
+      return;
     }
 
     const deletedSession = await deleteASession(sessionId, userId);
@@ -196,5 +208,187 @@ export async function deleteAParticularSessionController(
   } catch (error) {
     console.error("Error deleting session:", error);
     res.status(500).json({ message: "Couldn't delete the session" });
+  }
+}
+
+export async function startTranscriptionOnRecordingController(
+  req: Request,
+  res: Response,
+) {
+  try {
+    const sessionId = Number(req.params.id);
+
+    const userId = req.session.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        message: "Unauthorized",
+      });
+    }
+
+    if (!Number.isSafeInteger(sessionId) || sessionId <= 0) {
+      return res.status(400).json({
+        message: "Invalid session ID",
+      });
+    }
+
+    //Retrieve session belonging to that logged-in user..
+    const session = await getASession(sessionId, userId);
+
+    if (!session) {
+      return res.status(404).json({
+        message: "Session not found",
+      });
+    }
+
+    //Transcription by AWS Transcribe isn't possible if there's no video..
+    if (!session.recordingKey) {
+      return res.status(400).json({
+        message: "This session has no recording",
+      });
+    }
+
+    const result = await startTranscription({ recordingKey: session.recordingKey, userId, sessionId });
+
+    await updateSessionById(
+      sessionId,
+      { transcriptionJobName: result.jobName },
+      userId,
+    );
+
+    return res.status(202).json({
+      message: "Transcription job started",
+      jobName: result.jobName,
+    });
+  } catch (error) {
+    console.error("Failed to start transcription:", error);
+
+    return res.status(500).json({
+      message: "Couldn't start transcription",
+    });
+  }
+}
+
+export async function getTranscriptionStatusController(
+  req: Request,
+  res: Response,
+) {
+  try {
+    const sessionId = Number(req.params.id);
+    const userId = req.session.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        message: "Unauthorized",
+      });
+    }
+
+    if (!Number.isSafeInteger(sessionId) || sessionId <= 0) {
+      return res.status(400).json({
+        message: "Invalid session ID",
+      });
+    }
+
+    const session = await getASession(sessionId, userId);
+
+    if (!session) {
+      return res.status(404).json({
+        message: "Session not found",
+      });
+    }
+
+    if (!session.transcriptionJobName) {
+      return res.status(404).json({
+        message: "Transcription hasn't been started",
+      });
+    }
+
+    // Ask AWS for the transcription job status
+    const job = await getTranscriptionJob(session.transcriptionJobName);
+
+    if (job.status === "COMPLETED") {
+      // Determine where the transcript is stored in S3
+      const bucketName = process.env.S3_RECORDINGS_BUCKET;
+      const transcriptKey =
+        session.transcriptKey ?? (job.transcriptUrl && bucketName
+          ? getTranscriptionOutputKey(job.transcriptUrl, bucketName)
+          : null) ??
+        `transcripts/users/${userId}/sessions/${sessionId}/${session.transcriptionJobName}.json`;
+
+      // Retrieve the actual transcript from S3
+      const transcript = await getTranscriptFromS3(transcriptKey);
+
+      // Save the key only after retrieval succeeds
+      if (!session.transcriptKey) {
+        await updateSessionById(sessionId, { transcriptKey }, userId);
+      }
+
+      return res.status(200).json({
+        status: job.status,
+        transcript,
+      });
+    }
+
+    // Handle jobs that haven't completed
+    return res.status(200).json({
+      status: job.status,
+      failureReason: job.failureReason,
+    });
+  } catch (error) {
+    console.error("Failed to retrieve transcription:", error);
+
+    return res.status(500).json({
+      message: "Couldn't retrieve transcription status",
+    });
+  }
+}
+
+export async function getSubtitlesController(req: Request, res: Response) {
+  try {
+    const sessionId = Number(req.params.id);
+    const userId = req.session.userId;
+
+    if (!userId) {
+      return res.status(401).json({
+        message: "Unauthorized",
+      });
+    }
+
+    if (!Number.isSafeInteger(sessionId) || sessionId <= 0) {
+      return res.status(400).json({
+        message: "Invalid session ID",
+      });
+    }
+
+    const session = await getASession(sessionId, userId);
+
+    if (!session) {
+      return res.status(404).json({
+        message: "Session not found",
+      });
+    }
+
+    if (!session.transcriptionJobName) return res.status(204).end();
+
+    const job = await getTranscriptionJob(session.transcriptionJobName);
+
+    if (job.status === "IN_PROGRESS" || job.status === "QUEUED") {
+      return res.status(202).json({ status: job.status });
+    }
+
+    if (job.status !== "COMPLETED" || !job.subtitleUri) {
+      return res.status(204).end();
+    }
+
+    const subtitles = await getSubtitlesFromS3(job.subtitleUri);
+
+    res.setHeader("Content-Type", "text/vtt; charset=utf-8");
+
+    return res.status(200).send(subtitles);
+  } catch (error) {
+    console.error("Subtitle retrieval failed:", error);
+    return res.status(500).json({
+      message: "Couldn't retrieve subtitles",
+    });
   }
 }

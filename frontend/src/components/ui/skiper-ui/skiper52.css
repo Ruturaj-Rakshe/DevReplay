@@ -1,0 +1,104 @@
+﻿.skiper52-row {
+  display: flex;
+  min-width: 0;
+  gap: 0.4rem;
+}
+
+.skiper52-card {
+  --skiper-cover: #195b49;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 0.9rem;
+  background:
+    linear-gradient(0deg, #061b16 5%, #071d17bd 53%, transparent),
+    repeating-linear-gradient(126deg, transparent 0 18px, #f6fff418 19px 20px),
+    linear-gradient(145deg, var(--skiper-cover), #0a2420);
+  color: #f3fff8;
+  transition: flex-grow 340ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.skiper52-card[data-tone="1"] { --skiper-cover: #227654; }
+.skiper52-card[data-tone="2"] { --skiper-cover: #246073; }
+.skiper52-card[data-tone="3"] { --skiper-cover: #617345; }
+.skiper52-card[data-expanded="true"] { flex-grow: 3.2; }
+
+.skiper52-link {
+  display: flex;
+  min-height: 11rem;
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(0.5rem, 1.4vw, 1rem);
+}
+
+.skiper52-link:focus-visible {
+  outline: 2px solid #97f9be;
+  outline-offset: -3px;
+  border-radius: inherit;
+}
+
+.skiper52-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.35rem;
+}
+
+.skiper52-heading h3 {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.skiper52-heading svg { flex: none; }
+.skiper52-card[data-expanded="true"] h3 { display: -webkit-box; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+
+.skiper52-preview {
+  max-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 180ms ease, max-height 260ms ease;
+}
+
+.skiper52-card[data-expanded="true"] .skiper52-preview {
+  max-height: 8rem;
+  opacity: 1;
+  transition-delay: 60ms;
+}
+
+.skiper52-preview p {
+  display: -webkit-box;
+  margin-top: 0.4rem;
+  overflow: hidden;
+  color: #e2f2e9;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.skiper52-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.65rem;
+  margin-top: 0.5rem;
+  color: #c6ebd6;
+  font-size: 0.75rem;
+}
+
+@media (hover: none) {
+  .skiper52-row { display: grid; }
+  .skiper52-heading h3 { white-space: normal; overflow-wrap: anywhere; }
+  .skiper52-card .skiper52-preview { max-height: none; opacity: 1; }
+  .skiper52-link { min-height: 8rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skiper52-card, .skiper52-preview { transition: none; }
+}

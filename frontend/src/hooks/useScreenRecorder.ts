@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export function useScreenRecorder() {
   const screenStreamReference = useRef<MediaStream | null>(null);
@@ -108,10 +108,53 @@ export function useScreenRecorder() {
 
       microphoneStreamReference.current = microphoneStream;
 
-      const combinedStream = new MediaStream([
-        ...screenStream.getVideoTracks(),
-        ...microphoneStream.getAudioTracks(),
-      ]);
+      const audioTrack = microphoneStream.getAudioTracks()[0];
+      if (!audioTrack || audioTrack.readyState !== "live" || !audioTrack.enabled) {
+        throw new Error("No active microphone was found. Check your browser microphone settings.");
+      }
+      const audioContext = new AudioContext();
+
+const source = audioContext.createMediaStreamSource(microphoneStream);
+const analyser = audioContext.createAnalyser();
+
+analyser.fftSize = 2048;
+source.connect(analyser);
+
+const samples = new Float32Array(analyser.fftSize);
+
+const audioCheckInterval = setInterval(() => {
+    analyser.getFloatTimeDomainData(samples);
+
+    let sum = 0;
+
+    for (const sample of samples) {
+        sum += sample * sample;
+    }
+
+    const rms = Math.sqrt(sum / samples.length);
+
+    console.log("Microphone audio level:", rms.toFixed(4));
+}, 1000);
+
+microphoneStream.getAudioTracks()[0].addEventListener(
+    "ended",
+    () => {
+        clearInterval(audioCheckInterval);
+        source.disconnect();
+        void audioContext.close();
+    },
+    { once: true }
+);
+
+      console.log("Microphone details:", {
+    label: audioTrack.label,
+    enabled: audioTrack.enabled,
+    muted: audioTrack.muted,
+    readyState: audioTrack.readyState,
+    settings: audioTrack.getSettings(),
+});
+
+      const combinedStream = new MediaStream([...screenStream.getVideoTracks(), audioTrack]);
 
       combinedStreamReference.current = combinedStream;
 
@@ -121,7 +164,11 @@ export function useScreenRecorder() {
       recordedChunksReference.current = chunks;
       let recordingFailed = false;
 
-      const mediaRecorder = new MediaRecorder(combinedStream);
+      const mimeType = ["video/webm;codecs=vp8,opus", "video/webm"]
+        .find((type) => MediaRecorder.isTypeSupported(type));
+      if (!mimeType) throw new Error("This browser does not support WebM recording.");
+
+      const mediaRecorder = new MediaRecorder(combinedStream, { mimeType });
       mediaRecorderReference.current = mediaRecorder;
 
       mediaRecorder.addEventListener("dataavailable", (event) => {
@@ -137,8 +184,7 @@ export function useScreenRecorder() {
 
         console.log("MediaRecorder error: ", event);
 
-        //if asks “Is the recorder that just reported an 
-        // error the one I’m using right now?”
+        // Only stop capture if the error came from the current recorder.
         if (mediaRecorderReference.current === mediaRecorder) {
           setError("Recording failed unexpectedly, please try again..");
           stopScreenCapture();
@@ -194,7 +240,6 @@ export function useScreenRecorder() {
         combinedStream.getAudioTracks().length,
       );
 
-      const audioTrack = microphoneStream.getAudioTracks()[0];
       console.log("Microphone used: ", audioTrack?.label);
 
       setIsCapturing(true);
@@ -280,10 +325,13 @@ export function useScreenRecorder() {
     };
   }, []);
 
+  const discardRecording = useCallback(() => setRecordedBlob(null), []);
+
   return {
     isCapturing,
     isFinalizing,
     recordedBlob,
+    discardRecording,
     error,
     startScreenCapture,
     stopScreenCapture,

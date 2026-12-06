@@ -1,5 +1,5 @@
 import {prisma} from "../db/prisma.js";
-import type { Session, SessionCreateInput, UpdateSessionInput } from "../types/session.types.js";
+import type { InternalSessionUpdateInput, Session, SessionCreateInput, UpdateSessionInput } from "../types/session.types.js";
 
 export async function findAllSessions(userId: number): Promise<Session[]> {
     const sessions  = await prisma.session.findMany({
@@ -20,7 +20,7 @@ export async function findSessionById(sessionId: number, userId: number): Promis
     return session;
 }
 
-export async function updateSessionById(sessionId: number, input: UpdateSessionInput, userId: number): Promise<Session | null> {
+export async function updateSessionById(sessionId: number, input: InternalSessionUpdateInput, userId: number): Promise<Session | null> {
     const updatedSession = await prisma.session.update({
         where: {
             id: sessionId,

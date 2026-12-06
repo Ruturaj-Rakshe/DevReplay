@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useSyncExternalStore } from "react";
 import type { CSSProperties, PointerEvent as ReactPointerEvent, Ref } from "react";
 import { useReducedMotion } from "motion/react";
-import styles from "./wave-text.module.css";
+import "./wave-text.css";
 
 export type WaveTextVariant = "wave" | "bounce" | "scatter";
 
@@ -218,18 +218,18 @@ export function WaveText({ text, as: Tag = "span", variant = "wave", trigger = "
 
   return <Tag
     ref={rootRef as never}
-    className={[styles.root, className].filter(Boolean).join(" ")}
+    className={["arc-wave-text", className].filter(Boolean).join(" ")}
     style={color ? { ...style, "--wave-text-color": color } as CSSProperties : style}
     onPointerMove={hover ? onPointerMove : undefined}
     onPointerLeave={hover ? onPointerLeave : undefined}
     data-variant={variant}
   >
-    <span className={styles.srOnly}>{text}</span>
-    <span className={styles.letters} aria-hidden="true">
+    <span className="arc-wave-text-sr-only">{text}</span>
+    <span aria-hidden="true">
       {words.map((word, w) => word.space
         ? <span key={w}>{word.text}</span>
-        : <span key={w} className={styles.word}>
-          {word.chars.map(({ char, index }) => <span key={index} ref={el => { letters.current[index] = el; }} className={styles.letter} data-wave-index={index}>{char}</span>)}
+        : <span key={w} className="arc-wave-text-word">
+          {word.chars.map(({ char, index }) => <span key={index} ref={el => { letters.current[index] = el; }} className="arc-wave-text-letter" data-wave-index={index}>{char}</span>)}
         </span>)}
     </span>
   </Tag>;

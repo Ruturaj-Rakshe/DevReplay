@@ -1,0 +1,6 @@
+.arc-wave-text { --wave-text-color: var(--accent); display: inline-block; }
+
+.arc-wave-text-word { display: inline-block; white-space: nowrap; }
+/* A letter in flight tints toward the lift color; at rest it is plain text. */
+.arc-wave-text-letter { display: inline-block; color: color-mix(in oklab, var(--wave-text-color) calc(var(--wave-lift, 0) * 100%), currentColor); transform-origin: 50% 88%; will-change: transform; }
+.arc-wave-text-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

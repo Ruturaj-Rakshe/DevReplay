@@ -1,9 +1,8 @@
-"use client";
+﻿"use client";
 
 import { motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
-import { useRef, type ReactNode } from "react";
+import { useRef, type PointerEvent, type ReactNode } from "react";
 import { SPRING_MOUSE } from "@/lib/ease";
-import { useHoverCapable } from "@/lib/hooks/use-hover-capable";
 import { cn } from "@/lib/utils";
 
 export interface MagneticProps {
@@ -15,36 +14,35 @@ export interface MagneticProps {
 export function Magnetic({ children, strength = 0.35, className }: MagneticProps) {
   const ref = useRef<HTMLDivElement>(null);
   const reduce = useReducedMotion();
-  const canHover = useHoverCapable();
-  // Decorative cursor-follow: skip on touch (phantom hover) and reduced motion.
-  const enabled = !reduce && canHover;
   const x = useMotionValue(0);
   const y = useMotionValue(0);
   const sx = useSpring(x, SPRING_MOUSE);
   const sy = useSpring(y, SPRING_MOUSE);
 
-  const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    const el = ref.current;
-    if (!el || !enabled) return;
-    const rect = el.getBoundingClientRect();
-    x.set((e.clientX - rect.left - rect.width / 2) * strength);
-    y.set((e.clientY - rect.top - rect.height / 2) * strength);
-  };
-
-  const onLeave = () => {
+  function reset() {
     x.set(0);
     y.set(0);
-  };
+  }
+
+  function follow(event: PointerEvent<HTMLDivElement>) {
+    if (reduce || event.pointerType === "touch" || !ref.current) return;
+
+    const bounds = ref.current.getBoundingClientRect();
+    x.set((event.clientX - bounds.left - bounds.width / 2) * strength);
+    y.set((event.clientY - bounds.top - bounds.height / 2) * strength);
+  }
 
   return (
-    <motion.div
+    <div
       ref={ref}
-      onMouseMove={onMove}
-      onMouseLeave={onLeave}
-      style={{ x: sx, y: sy }}
+      onPointerMove={follow}
+      onPointerLeave={reset}
+      onPointerCancel={reset}
       className={cn("inline-block", className)}
     >
-      {children}
-    </motion.div>
+      <motion.div className="block" style={{ x: sx, y: sy }}>
+        {children}
+      </motion.div>
+    </div>
   );
 }
