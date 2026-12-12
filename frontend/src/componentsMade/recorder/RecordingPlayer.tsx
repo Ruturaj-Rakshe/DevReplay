@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { Skiper67 } from "@/components/ui/skiper-ui/skiper67";
@@ -59,7 +59,7 @@ export default function RecordingPlayer({
         async function loadSubtitles() {
             try {
                 const response = await fetch(
-                    `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/sessions/${sessionId}/transcription/subtitles`,
+                    `/api/sessions/${sessionId}/transcription/subtitles`,
                     {
                         credentials: "include",
                     }

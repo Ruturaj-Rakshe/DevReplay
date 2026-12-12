@@ -1,4 +1,4 @@
-import { useRouter } from "next/navigation";
+﻿import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 interface User {
@@ -18,7 +18,7 @@ export function useAuth() {
     async function checkAuth() {
       try {
         const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/me`,
+          `/api/auth/me`,
           {
             credentials: "include",
             cache: "no-store",

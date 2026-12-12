@@ -1,9 +1,9 @@
-export async function createSession(
+﻿export async function createSession(
     title: string,
     description: string
 ) {
     const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/sessions`,
+        `/api/sessions`,
         {
             method: "POST",
             credentials: "include",

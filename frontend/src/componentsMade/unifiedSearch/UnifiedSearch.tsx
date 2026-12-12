@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
@@ -75,7 +75,7 @@ export default function UnifiedSearch({ cards, children }: { cards: SessionCard[
     const timeout = setTimeout(async () => {
       try {
         const result = await fetch(
-          `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/search?q=${encodeURIComponent(searchQuery)}`,
+          `/api/search?q=${encodeURIComponent(searchQuery)}`,
           { credentials: "include", signal: controller.signal }
         );
 

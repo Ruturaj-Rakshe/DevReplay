@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 import { SignUpForm, SignUpValues } from "@/components/motion/signup-form";
 import { useAnimatedNavigation } from "@/components/ui/page-transition";
 import { useState } from "react";
@@ -14,7 +14,7 @@ export default function LoginPage() {
         setSuccessMessage("");
         try {
             const response = await fetch(
-                `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/login`, {
+                `/api/auth/login`, {
                 method: "POST",
                 credentials: "include",
                 headers: { "Content-Type": "application/json" },
@@ -58,7 +58,7 @@ export default function LoginPage() {
                 onSubmit={handleSubmit}
                 errorMessage={errorMessage}
                 footer={successMessage ? <p role="status">{successMessage}</p> : undefined}
-                labels={{ submitting: "Logging inâ€¦", submitted: "Logged in" }}
+                labels={{ submitting: "Logging inÃ¢â‚¬Â¦", submitted: "Logged in" }}
             />
         </main>
     );

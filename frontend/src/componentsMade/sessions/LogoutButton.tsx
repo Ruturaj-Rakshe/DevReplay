@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useAnimatedNavigation } from "@/components/ui/page-transition";
@@ -15,7 +15,7 @@ export default function LogoutButton() {
 
     try {
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/logout`,
+        `/api/auth/logout`,
         { method: "POST", credentials: "include" },
       );
 
@@ -33,7 +33,7 @@ export default function LogoutButton() {
   return (
     <div>
       <MagneticButton strength={0.55} size="sm" type="button" onClick={handleLogout} disabled={loggingOut}>
-        {loggingOut ? "Logging out…" : "Log out"}
+        {loggingOut ? "Logging outâ€¦" : "Log out"}
       </MagneticButton>
       {errorMessage && <p role="alert">{errorMessage}</p>}
     </div>

@@ -1,7 +1,7 @@
-
+﻿
 export async function createBlog(title: string, content: string) {
     const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/blogs`,
+        `/api/blogs`,
         {
             method: "POST",
             credentials: "include",
@@ -30,7 +30,7 @@ export async function updateBlog(
     content: string
 ) {
     const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/blogs/${blogId}`,
+        `/api/blogs/${blogId}`,
         {
             method: "PATCH",
             credentials: "include",
@@ -54,7 +54,7 @@ export async function updateBlog(
 
 export async function deleteBlog(blogId: number): Promise<void> {
     const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/blogs/${blogId}`,
+        `/api/blogs/${blogId}`,
         {
             method: "DELETE",
             credentials: "include",

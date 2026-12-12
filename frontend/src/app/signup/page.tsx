@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 import { SignUpForm, SignUpValues } from "@/components/motion/signup-form";
 import { useAnimatedNavigation } from "@/components/ui/page-transition";
 
@@ -16,7 +16,7 @@ export default function SignUpPage() {
 
         try {
             const response = await fetch(
-                `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/auth/register`,
+                `/api/auth/register`,
                 {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },

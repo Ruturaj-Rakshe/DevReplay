@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useRef, useState, type ReactNode, type SubmitEvent } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
@@ -60,7 +60,7 @@ export default function EditSessionForm({ session, children }: EditSessionFormPr
 
         try {
             const response = await fetch(
-                `${process.env.NEXT_PUBLIC_API_BASE_URL}/api/sessions/${session.id}`,
+                `/api/sessions/${session.id}`,
                 {
                     method: "PATCH",
                     headers: { "Content-Type": "application/json" },
@@ -118,7 +118,7 @@ export default function EditSessionForm({ session, children }: EditSessionFormPr
                             <option value="completed">Completed</option>
                         </select>
                         <button type="submit" disabled={!changed || saveState === "saving"}>
-                            {saveState === "saving" ? "Saving…" : "Save Changes"}
+                            {saveState === "saving" ? "Savingâ€¦" : "Save Changes"}
                         </button>
                         {saveError && <p className="basis-full text-right text-sm" role="alert">{saveError}</p>}
                         <p className="sr-only" role="status">
