@@ -1,3 +1,4 @@
+import { fixWebmDuration } from "@fix-webm-duration/fix";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export function useScreenRecorder() {
@@ -27,6 +28,7 @@ export function useScreenRecorder() {
     null,
   );
 
+  const recordingDurationReference = useRef(0);
   const recordingStartedAtReference = useRef<number | null>(null);
 
   function startRecordingTimer() {
@@ -35,7 +37,8 @@ export function useScreenRecorder() {
       clearInterval(recordingTimerReference.current);
     }
 
-    recordingStartedAtReference.current = Date.now();
+    recordingDurationReference.current = 0;
+    recordingStartedAtReference.current = performance.now();
 
     setRecordingSeconds(0);
 
@@ -44,7 +47,7 @@ export function useScreenRecorder() {
 
       if (startedAt == null) return;
 
-      const elapsedSeconds = Math.floor((Date.now() - startedAt) / 1000);
+      const elapsedSeconds = Math.floor((performance.now() - startedAt) / 1000);
 
       setRecordingSeconds(elapsedSeconds);
     }, 250);
@@ -191,35 +194,32 @@ microphoneStream.getAudioTracks()[0].addEventListener(
         }
       });
 
-      mediaRecorder.addEventListener("stop", () => {
+      mediaRecorder.addEventListener("stop", async () => {
         if (
           !isMountedReference.current ||
           finalizingRecorderReference.current !== mediaRecorder
         )
           return;
 
-        finalizingRecorderReference.current = null;
+        if (!recordingFailed && chunks.length > 0) {
+          const original = new Blob(chunks, { type: mediaRecorder.mimeType });
+          let recording = original;
+          const duration = recordingDurationReference.current;
+          if (duration > 0) {
+            try {
+              recording = await fixWebmDuration(original, duration, { logger: false });
+            } catch {
+              // A metadata repair failure should never discard the recording.
+            }
+          }
 
-        console.log("MediaRecorder stopped");
-
-        if (recordingFailed) {
-          setIsFinalizing(false);
-          return;
-        }
-
-        console.log("Total chunks:", chunks.length);
-
-        if (chunks.length > 0) {
-          const finalVideoBlob = new Blob(chunks, {
-            type: mediaRecorder.mimeType,
-          });
-
-          setRecordedBlob(finalVideoBlob);
-          console.log("Final video size: ", finalVideoBlob.size, "bytes");
-        } else {
+          if (!isMountedReference.current || finalizingRecorderReference.current !== mediaRecorder) return;
+          setRecordedBlob(recording);
+        } else if (!recordingFailed) {
           setError("No recording data was captured. Please try again.");
         }
 
+        finalizingRecorderReference.current = null;
         setIsFinalizing(false);
       });
 
@@ -265,6 +265,8 @@ microphoneStream.getAudioTracks()[0].addEventListener(
   function stopScreenCapture() {
     captureAttemptReference.current++;
     isStartingReference.current = false;
+    const startedAt = recordingStartedAtReference.current;
+    if (startedAt !== null) recordingDurationReference.current = performance.now() - startedAt;
     stopRecordingTimer();
     const screenStream = screenStreamReference.current;
     const microphoneStream = microphoneStreamReference.current;

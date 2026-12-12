@@ -4,6 +4,7 @@ export interface Session {
     description: string;
     status: "in-progress" | "completed";
     recordingKey: string | null;
+    legacyBlogMigratedAt: string | null;
     createdAt: string;
 };
 
@@ -18,3 +19,4 @@ export interface EditSessionFormProps {
 export type RecordingPlaybackUrlResponse = {
     playbackUrl: string;
 };
+

@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Skiper67 } from "@/components/ui/skiper-ui/skiper67";
 import { requestRecordingPlaybackUrl } from "@/libImade/recordings";
 
 export default function RecordingPlayer({
     sessionId,
+    startTime,
 }: {
     sessionId: number;
+    startTime?: number;
 }) {
     const [playbackUrl, setPlaybackUrl] = useState("");
     const [isLoading, setIsLoading] = useState(true);
@@ -130,21 +133,11 @@ export default function RecordingPlayer({
     }
 
     return (
-        <video
+        <Skiper67
+            key={playbackUrl}
             src={playbackUrl}
-            controls
-            preload="metadata"
-        >
-            {subtitleUrl && (
-                <track
-                    key={subtitleUrl}
-                    kind="subtitles"
-                    src={subtitleUrl}
-                    srcLang="en"
-                    label="English"
-                    default
-                />
-            )}
-        </video>
+            subtitleUrl={subtitleUrl}
+            startTime={startTime}
+        />
     );
 }

@@ -18,7 +18,8 @@ import {
   startTranscription,
 } from "../services/transcriptionService.js";
 import { updateSessionById } from "../repositories/sessionRepositories.js";
-
+import { searchUserTranscripts } from "../services/transcriptionSearchService.js";
+import { completeTranscription } from "../services/transcriptionCompletionService.js";
 export async function getSessionsController(
   req: Request,
   res: Response,
@@ -248,7 +249,11 @@ export async function startTranscriptionOnRecordingController(
       });
     }
 
-    const result = await startTranscription({ recordingKey: session.recordingKey, userId, sessionId });
+    const result = await startTranscription({
+      recordingKey: session.recordingKey,
+      userId,
+      sessionId,
+    });
 
     await updateSessionById(
       sessionId,
@@ -310,7 +315,8 @@ export async function getTranscriptionStatusController(
       // Determine where the transcript is stored in S3
       const bucketName = process.env.S3_RECORDINGS_BUCKET;
       const transcriptKey =
-        session.transcriptKey ?? (job.transcriptUrl && bucketName
+        session.transcriptKey ??
+        (job.transcriptUrl && bucketName
           ? getTranscriptionOutputKey(job.transcriptUrl, bucketName)
           : null) ??
         `transcripts/users/${userId}/sessions/${sessionId}/${session.transcriptionJobName}.json`;
@@ -319,9 +325,7 @@ export async function getTranscriptionStatusController(
       const transcript = await getTranscriptFromS3(transcriptKey);
 
       // Save the key only after retrieval succeeds
-      if (!session.transcriptKey) {
-        await updateSessionById(sessionId, { transcriptKey }, userId);
-      }
+      await completeTranscription(session.transcriptionJobName);
 
       return res.status(200).json({
         status: job.status,
@@ -380,6 +384,8 @@ export async function getSubtitlesController(req: Request, res: Response) {
       return res.status(204).end();
     }
 
+    // Save transcriptKey and index the transcript in PostgreSQL
+    await completeTranscription(session.transcriptionJobName);
     const subtitles = await getSubtitlesFromS3(job.subtitleUri);
 
     res.setHeader("Content-Type", "text/vtt; charset=utf-8");
@@ -389,6 +395,36 @@ export async function getSubtitlesController(req: Request, res: Response) {
     console.error("Subtitle retrieval failed:", error);
     return res.status(500).json({
       message: "Couldn't retrieve subtitles",
+    });
+  }
+}
+
+export async function searchTranscriptsController(req: Request, res: Response) {
+  try {
+    const userId = req.session.userId;
+    const query = req.query.q as string;
+
+    if (!userId) {
+      return res.status(401).json({
+        message: "Unauthorized",
+      });
+    }
+
+    if (typeof query !== "string" || !query.trim()) {
+      return res.status(400).json({
+        message: "Search query is required",
+      });
+    }
+
+    const results = await searchUserTranscripts(userId, query.trim());
+
+    return res.status(200).json({
+      results,
+    });
+  } catch (error) {
+    console.error("Transcript search failed:", error);
+    return res.status(500).json({
+      message: "Couldn't search transcripts",
     });
   }
 }

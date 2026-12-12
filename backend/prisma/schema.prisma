@@ -13,26 +13,62 @@ datasource db {
 }
 
 model Session {
-  id                   Int      @id @default(autoincrement())
+  id                   Int                @id @default(autoincrement())
   title                String
   description          String
-  status               String   @default("in-progress")
+  status               String             @default("in-progress")
   recordingKey         String?
   transcriptionJobName String?
   transcriptKey        String?
-  createdAt            DateTime @default(now())
+  createdAt            DateTime           @default(now())
   userId               Int
-  user                 User     @relation(fields: [userId], references: [userid])
+  legacyBlogMigratedAt DateTime?
+  recordingSegments    RecordingSegment[]
+  user                 User               @relation(fields: [userId], references: [userid])
 
   @@index([userId])
 }
 
 model User {
-  userid       Int      @id @default(autoincrement())
-  username     String   @unique
-  email        String   @unique
+  userid       Int       @id @default(autoincrement())
+  username     String    @unique
+  email        String    @unique
   passwordHash String
-  createdAt    DateTime @default(now())
+  createdAt    DateTime  @default(now())
+  Blogs        Blog[]
+  sessions     Session[]
+}
 
-  sessions Session[]
+model Blog {
+  id              Int      @id @default(autoincrement())
+  title           String
+  content         String
+  legacySessionId Int?     @unique
+  userId          Int
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [userid])
+
+  @@index([userId, createdAt])
+}
+
+model RecordingSegment {
+  id Int @id @default(autoincrement())
+
+  sessionId    Int
+  segmentIndex Int
+
+  text String @db.Text
+
+  startTime Float
+  endTime   Float
+
+  wordTimings Json?
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, segmentIndex])
+  @@index([sessionId])
+  @@index([text(ops: raw("gin_trgm_ops"))], type: Gin, map: "RecordingSegment_text_trgm_idx")
 }

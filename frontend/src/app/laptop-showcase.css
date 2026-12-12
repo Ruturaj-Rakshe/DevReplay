@@ -3,7 +3,15 @@
   isolation: isolate;
 }
 .laptop-showcase {
+  position: relative;
   height: 540svh;
+}
+
+.laptop-showcase-anchor {
+  position: absolute;
+  /* Halfway through the sticky scroll range, the lid is open and zoom has yet to start. */
+  top: calc((100% - 100svh) / 2);
+  inset-inline-start: 0;
 }
 
 .laptop-showcase-stage {
@@ -417,35 +425,13 @@
   margin-top: -100svh;
 }
 
-.laptop-showcase-flight {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  overflow: clip;
-  pointer-events: none;
-}
-
-.laptop-showcase-butterfly {
-  position: absolute;
-  top: 0;
-  left: 0;
-  opacity: 0;
-  --butterfly-size: clamp(3.75rem, 9vw, 7rem);
-  width: var(--butterfly-size);
-  margin-left: calc(var(--butterfly-size) / -2);
-  margin-top: calc(var(--butterfly-size) / -2);
-  pointer-events: none;
-
-  transition: opacity 180ms ease-out;
-}
-
-.laptop-showcase-butterfly[data-visible] {
-  opacity: 1;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .laptop-showcase {
     height: auto;
+  }
+
+  .laptop-showcase-anchor {
+    top: 0;
   }
 
   .laptop-showcase-scene {
@@ -457,9 +443,6 @@
     margin-top: 0;
   }
 
-  .laptop-showcase-butterfly {
-    transition: none;
-  }
 }
 .laptop-showcase-feature-panel .devreplay-feature-wall {
   padding-top: max(7rem, 5%);

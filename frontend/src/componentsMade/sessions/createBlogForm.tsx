@@ -1,35 +1,36 @@
 
 "use client";
-import {createSession} from '../../libImade/sessions'
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { MagneticButton } from "@/components/motion/button/magnetic";
+import { createBlog } from '@/libImade/blogs';
 
-export default function CreateSessionForm({ onCreated }: { onCreated?: () => void } = {}) {
+export default function CreateBlogForm({ onCreated }: { onCreated?: () => void } = {}) {
     const router = useRouter();
 
     const [title, setTitle] = useState("");
-    const [description, setDescription] = useState("");
+    const [content, setContent] = useState("");
     const [error, setError] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
+    if(isSubmitting) return;
 
     setError("");
 
-    if (!title.trim() || !description.trim()) {
-        setError("Title and description are required");
+    if (!title.trim() || !content.trim()) {
+        setError("Title and content are required");
         return;
     }
 
     setIsSubmitting(true);
 
     try {
-        await createSession(title, description);
+        await createBlog(title.trim(), content.trim());
 
         setTitle("");
-        setDescription("");
+        setContent("");
 
         router.refresh();
         onCreated?.();
@@ -46,13 +47,13 @@ export default function CreateSessionForm({ onCreated }: { onCreated?: () => voi
             onSubmit={handleSubmit}
             className="grid gap-4"
         >
-            <h2 id="create-session-title" className="text-xl font-semibold">
-                Create New Session
+            <h2 id="create-blog-title" className="text-xl font-semibold">
+                Create New Blog Post
             </h2>
 
             <div>
                 <label htmlFor="title" className="mb-1.5 block text-sm font-medium">
-                    Session Title
+                    Blog Title
                 </label>
 
                 <input
@@ -67,15 +68,15 @@ export default function CreateSessionForm({ onCreated }: { onCreated?: () => voi
             </div>
 
             <div>
-                <label htmlFor="description" className="mb-1.5 block text-sm font-medium">
-                    Description
+                <label htmlFor="content" className="mb-1.5 block text-sm font-medium">
+                    Content
                 </label>
 
                 <textarea
-                    id="description"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="What are you working on?"
+                    id="content"
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    placeholder="Write your blog post here..."
                     className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-emerald-600"
                     rows={4}
                     required
@@ -94,7 +95,7 @@ export default function CreateSessionForm({ onCreated }: { onCreated?: () => voi
                 disabled={isSubmitting}
                 className="w-fit rounded-full bg-emerald-800 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 dark:bg-emerald-300 dark:text-emerald-950 dark:hover:bg-emerald-200"
             >
-                {isSubmitting ? "Creating..." : "Create Session"}
+                {isSubmitting ? "Creating..." : "Create Blog Post"}
             </MagneticButton>
         </form>
     );

@@ -3,8 +3,7 @@
 import gsap from "gsap";
 import { useLenis } from "lenis/react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Butterfly } from "@/components/ui/butterfly";
+import { useLayoutEffect, useRef, useState } from "react";
 import { DevReplayFeatureWall } from "./devreplay-feature-wall";
 import "./laptop-showcase.css";
 
@@ -19,6 +18,33 @@ const keyboardRows = [
 
 type WallPlayback = "before" | "laptop" | "zoom" | "after";
 
+export function LaptopShowcaseLink() {
+  const lenis = useLenis();
+
+  return (
+    <a
+      className="devreplay-hero-link"
+      href="#laptop-showcase"
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const target = document.getElementById("laptop-showcase");
+        if (!target) return;
+
+        event.preventDefault();
+        if (window.location.hash !== "#laptop-showcase") {
+          window.history.pushState(null, "", "#laptop-showcase");
+        }
+        target.focus({ preventScroll: true });
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (lenis) lenis.scrollTo(target, { immediate: reducedMotion, duration: 1.35 });
+        else target.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth" });
+      }}
+    >
+      See how it works <span aria-hidden="true">↘</span>
+    </a>
+  );
+}
+
 export function LaptopShowcase() {
   useLenis(() => ScrollTrigger.update());
   const [playback, setPlayback] = useState<WallPlayback>("after");
@@ -27,7 +53,6 @@ export function LaptopShowcase() {
   const stage = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
   const featurePanel = useRef<HTMLDivElement>(null);
-  const butterfly = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -104,68 +129,10 @@ export function LaptopShowcase() {
     return () => media.revert();
   }, []);
 
-  useEffect(() => {
-    const target = butterfly.current;
-    if (!target) return;
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0;
-    let lastFrame = 0;
-    let visible = false;
-    let x = 0;
-    let y = 0;
-    let pointerX = 0;
-    let pointerY = 0;
-
-    const move = (now: number) => {
-      const dt = lastFrame ? Math.min(now - lastFrame, 50) : 16;
-      const blend = reducedMotion.matches ? 1 : 1 - Math.exp(-dt / 75);
-      lastFrame = now;
-      x += (pointerX - x) * blend;
-      y += (pointerY - y) * blend;
-      const moving = Math.hypot(pointerX - x, pointerY - y) > 0.35;
-      if (!moving) {
-        x = pointerX;
-        y = pointerY;
-        lastFrame = 0;
-      }
-      const angle = Math.max(-22, Math.min(22, (pointerX - x) * 0.23));
-      target.style.transform = `translate3d(${x}px, ${y}px, 0) rotate(${angle}deg)`;
-      frame = moving ? requestAnimationFrame(move) : 0;
-    };
-
-    const follow = (event: PointerEvent) => {
-      if (event.pointerType === "touch") return;
-      const size = target.offsetWidth / 2;
-      pointerX = Math.max(size, Math.min(window.innerWidth - size, event.clientX + 24));
-      pointerY = Math.max(size, Math.min(window.innerHeight - size, event.clientY + 22));
-      if (!visible) {
-        x = pointerX;
-        y = pointerY;
-        visible = true;
-        target.dataset.visible = "true";
-      }
-      if (!frame) frame = requestAnimationFrame(move);
-    };
-
-    const hide = () => {
-      visible = false;
-      delete target.dataset.visible;
-    };
-
-    window.addEventListener("pointermove", follow, { passive: true });
-    window.addEventListener("blur", hide);
-    document.documentElement.addEventListener("pointerleave", hide);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("pointermove", follow);
-      window.removeEventListener("blur", hide);
-      document.documentElement.removeEventListener("pointerleave", hide);
-    };
-  }, []);
-
   return (
     <div ref={sequence} className="laptop-showcase-sequence" data-playback={playback}>
-      <section ref={section} id="laptop-showcase" tabIndex={-1} className="laptop-showcase" aria-label="DevReplay feature preview">
+      <section ref={section} className="laptop-showcase" aria-label="DevReplay feature preview">
+        <div id="laptop-showcase" className="laptop-showcase-anchor" tabIndex={-1} aria-label="Opened laptop preview" />
         <div ref={stage} className="laptop-showcase-stage">
           <div className="laptop-showcase-camera">
             <div ref={scene} className="laptop-showcase-scene">
@@ -220,17 +187,6 @@ export function LaptopShowcase() {
           <DevReplayFeatureWall playing={playback === "after"} />
         </div>
       </section>
-      <div className="laptop-showcase-flight" aria-hidden="true">
-        <div ref={butterfly} className="laptop-showcase-butterfly">
-          <Butterfly
-            behavior="flap"
-            float={false}
-            interactive={false}
-            size={112}
-            colors={["#e0ffe5", "#79ff9d", "#27ba55"]}
-          />
-        </div>
-      </div>
     </div>
   );
 }

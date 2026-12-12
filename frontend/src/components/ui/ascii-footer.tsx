@@ -155,6 +155,8 @@ export default function AsciiFooter({
     const autoT0 = performance.now();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
 
+    const fontFamily = getComputedStyle(cv).fontFamily;
+
     function build() {
       if (!cv || !ctx) return;
       W = cv.clientWidth; H = Math.round(W * .32); if (!W) return;
@@ -162,9 +164,9 @@ export default function AsciiFooter({
       cw = Math.max(5, W / 210); const ch = cw * 1.5;
       const m = document.createElement("canvas"); m.width = W; m.height = H; const mx = m.getContext("2d")!;
       const SY = stretch, R = L.ramp;
-      mx.font = `800 ${H / SY}px Inter, sans-serif`; const sc = W / mx.measureText(brand).width; mx.font = `800 ${H / SY * sc * .97}px Inter, sans-serif`;
+      mx.font = `800 ${H / SY}px ${fontFamily}`; const sc = W / mx.measureText(brand).width; mx.font = `800 ${H / SY * sc * .97}px ${fontFamily}`;
       let mt = mx.measureText(brand); const base = H * 1.03, room = base - H * .03;
-      if (mt.actualBoundingBoxAscent * SY > room) { mx.font = `800 ${H / SY * sc * .97 * room / (mt.actualBoundingBoxAscent * SY)}px Inter, sans-serif`; mt = mx.measureText(brand); }
+      if (mt.actualBoundingBoxAscent * SY > room) { mx.font = `800 ${H / SY * sc * .97 * room / (mt.actualBoundingBoxAscent * SY)}px ${fontFamily}`; mt = mx.measureText(brand); }
       mx.save(); mx.scale(1, SY); mx.fillText(brand, (W - mt.width) / 2, base / SY); mx.restore();
       const d = mx.getImageData(0, 0, W, H).data; cells = [];
       for (let y = 0; y < H; y += ch) for (let x = 0; x < W; x += cw) {
@@ -189,7 +191,7 @@ export default function AsciiFooter({
       atlasFor = key; const R = L.ramp;
       atlas = document.createElement("canvas"); atlas.width = R.length * gw * dpr; atlas.height = (LV + 1) * gh * dpr;
       const ax = atlas.getContext("2d")!; ax.scale(dpr, dpr);
-      ax.font = `500 ${Math.round(cw * 1.35)}px "JetBrains Mono", ui-monospace, monospace`; ax.textAlign = "center"; ax.textBaseline = "middle";
+      ax.font = `500 ${Math.round(cw * 1.35)}px ${fontFamily}`; ax.textAlign = "center"; ax.textBaseline = "middle";
       for (let r = 0; r <= LV; r++) {
         const l = Math.round(18 + (232 - 18) * r / (LV - 1));
         ax.fillStyle = r === LV ? `rgb(${L.accent})` : `rgb(${l},${l},${Math.min(255, l + 6)})`;
@@ -269,28 +271,15 @@ export default function AsciiFooter({
       if (active) raf = requestAnimationFrame(frame);
     }
 
-    // the wordmark needs Inter 800 and the mono font before its mask is drawn. The fonts come from this file's
-    // @import, which registers them a moment after mount, so: draw now (fallback font), then keep asking for them for a
-    // few seconds and rebuild the moment both are in.
-    const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
-    const want = ["800 100px Inter", '500 11px "JetBrains Mono"'];
-    // fonts.check() says true while a family isn't registered yet, so look for the actual loaded faces instead
-    const face = (fam: string, w: string) => !!fonts && [...(fonts as unknown as Iterable<FontFace>)].some((f) => f.family.replace(/["']/g, "") === fam && String(f.weight) === w && f.status === "loaded");
-    const have = () => !fonts || (face("Inter", "800") && face("JetBrains Mono", "500"));
     wakeRef.current = wake;
     build();
-    let tries = 0, fontTimer = 0;
-    const ask = () => {
-      if (!alive || !fonts) return;
-      if (have()) { build(); return; }
-      Promise.all(want.map((f) => fonts.load(f).catch(() => []))).then(() => { if (!alive) return; if (have()) build(); else if (++tries < 24) fontTimer = window.setTimeout(ask, 250); });
-    };
-    ask();
-    const onFonts = () => { if (alive && have()) build(); };
-    fonts?.addEventListener?.("loadingdone", onFonts);
+    Promise.all([
+      document.fonts.load(`800 100px ${fontFamily}`, brand),
+      document.fonts.load(`500 11px ${fontFamily}`),
+    ]).then(() => { if (alive) build(); }).catch(() => {});
     const ro = new ResizeObserver(() => { if (alive) build(); });
     ro.observe(cv);
-    return () => { alive = false; wakeRef.current = null; cancelAnimationFrame(raf); clearTimeout(fontTimer); fonts?.removeEventListener?.("loadingdone", onFonts); ro.disconnect(); cv.removeEventListener("pointermove", pos); cv.removeEventListener("pointerdown", pos); cv.removeEventListener("pointerleave", leave); };
+    return () => { alive = false; wakeRef.current = null; cancelAnimationFrame(raf); ro.disconnect(); cv.removeEventListener("pointermove", pos); cv.removeEventListener("pointerdown", pos); cv.removeEventListener("pointerleave", leave); };
   }, [brand, stretch, ramp]);
 
   const darkRef = useRef(dark); darkRef.current = dark;
@@ -361,7 +350,7 @@ export default function AsciiFooter({
   );
 }
 
-const CSS = `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=JetBrains+Mono:wght@500&display=swap');
+const CSS = `
 /* kit-shield: undo Tailwind preflight inside the component (Kit) */
 :where(.af) { line-height: normal; color: CanvasText; tab-size: 8; font-feature-settings: normal; font-variation-settings: normal; -webkit-text-size-adjust: auto; }
 :where(.af) :where(*), :where(.af) :where(*)::before, :where(.af) :where(*)::after { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid; }
@@ -370,7 +359,7 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@40
 :where(.af) :where(button) { font: inherit; color: inherit; background: none; cursor: pointer; }
 :where(.af) :where(h4) { font-size: inherit; font-weight: inherit; }
 
-.af { box-sizing: border-box; width: 100%; font-family: Inter, ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.af { box-sizing: border-box; width: 100%; font-family: inherit; -webkit-font-smoothing: antialiased; }
 .af.af-backdrop { min-height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; padding: 40px 32px 32px; background: var(--af-page); transition: background-color .9s ease; }
 .af.af-backdrop.af-dark { background: var(--af-page-d); }
 .af .af-foot { --bg: var(--af-bg); --ink: var(--af-ink); --mute: var(--af-mute); --line: var(--af-line); --pill: var(--af-pill); --knob: var(--af-knob); --icon: var(--af-icon);
@@ -379,12 +368,12 @@ const CSS = `@import url('https://fonts.googleapis.com/css2?family=Inter:wght@40
 .af.af-dark .af-foot { --bg: var(--af-bg-d); --ink: var(--af-ink-d); --mute: var(--af-mute-d); --line: var(--af-line-d); --pill: var(--af-pill-d); --knob: var(--af-knob-d); --icon: var(--af-icon-d); border-color: rgba(255,255,255,.06); }
 .af .af-top *, .af .af-bot, .af .af-bot * { transition: color .8s cubic-bezier(.4,0,.2,1), border-color .8s ease, background-color .8s ease; }
 .af .af-top { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: 32px; }
-.af .af-brand b { font: 600 17px Inter, sans-serif; color: var(--ink); letter-spacing: -.01em; }
-.af .af-brand p { margin-top: 10px; font: 400 14px/1.55 Inter, sans-serif; color: var(--mute); max-width: 260px; }
-.af .af-col h4 { font: 500 13px Inter, sans-serif; color: var(--ink); margin-bottom: 14px; }
-.af .af-col a { display: block; font: 400 14px Inter, sans-serif; color: var(--mute); margin-bottom: 10px; text-decoration: none; cursor: pointer; }
+.af .af-brand b { font-size: 17px; font-weight: 600; color: var(--ink); letter-spacing: -.01em; }
+.af .af-brand p { margin-top: 10px; font-size: 14px; font-weight: 400; line-height: 1.55; color: var(--mute); max-width: 260px; }
+.af .af-col h4 { font-size: 13px; font-weight: 500; color: var(--ink); margin-bottom: 14px; }
+.af .af-col a { display: block; font-size: 14px; font-weight: 400; color: var(--mute); margin-bottom: 10px; text-decoration: none; cursor: pointer; }
 .af .af-col a:hover, .af .af-bot a:hover { color: var(--ink); }
-.af .af-bot { display: flex; justify-content: space-between; align-items: center; gap: 16px; font: 400 13px Inter, sans-serif; color: var(--mute); border-top: 1px solid var(--line); padding-top: 14px; margin-top: 36px; }
+.af .af-bot { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 13px; font-weight: 400; color: var(--mute); border-top: 1px solid var(--line); padding-top: 14px; margin-top: 36px; }
 .af .af-r { display: flex; align-items: center; gap: 22px; }
 .af .af-bot a { color: var(--mute); text-decoration: none; cursor: pointer; }
 .af .af-tg { position: relative; width: 58px; height: 32px; border-radius: 999px; background: var(--pill); border: 1px solid rgba(0,0,0,.05); padding: 0; flex: none; }

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { WaveText } from "@/components/arc/wave-text/wave-text";
 import { AsciiFluid } from "@/components/ui/ascii-fluid";
 import AsciiFooter from "@/components/ui/ascii-footer";
+import { Skiper39 } from "@/components/ui/skiper-ui/skiper39";
 
 import { DevReplayBlogSection } from "./devreplay-blog-section";
 import { DevReplayFaqSection } from "./devreplay-faq-section";
-import { LaptopShowcase } from "./laptop-showcase";
+import { LaptopShowcase, LaptopShowcaseLink } from "./laptop-showcase";
 import "./landing.css";
 
 export const metadata: Metadata = {
@@ -31,16 +31,19 @@ export default function Home() {
 
       <main>
         <section id="home" tabIndex={-1} className="devreplay-hero">
-          <WaveText
-            as="h1"
-            text="DevReplay"
-            variant="wave"
-            trigger="both"
-            amplitude={0.2}
-            stagger={0.045}
-            color="#8cffad"
-            className="devreplay-title"
-          />
+          <Skiper39 className="devreplay-hero-crowd" />
+          <LaptopShowcaseLink />
+          <div className="devreplay-hero-copy">
+            <h1 className="devreplay-title">DevReplay</h1>
+            <p className="devreplay-hero-terminal">
+              <span aria-hidden="true">&gt;</span>
+              <span className="devreplay-hero-typing">Record. Search. Replay.</span>
+              <span className="devreplay-hero-caret" aria-hidden="true" />
+            </p>
+            <p className="devreplay-hero-description">
+              Record your coding sessions and jump back to the moment a fix worked.
+            </p>
+          </div>
         </section>
         <LaptopShowcase />
         <DevReplayBlogSection />

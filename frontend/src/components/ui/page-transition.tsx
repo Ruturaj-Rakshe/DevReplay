@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
-  createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, useTransition,
+  createContext, Suspense, useCallback, useContext, useEffect, useLayoutEffect, useRef,
   type ComponentProps, type ReactNode,
 } from "react";
 
 type NavigationOptions = { replace?: boolean; scroll?: boolean; transitionTypes?: string[] };
-const Navigation = createContext<((href: string, options?: NavigationOptions) => boolean) | null>(null);
-const glyphs = ".:-=+*#%@01";
-const shades = ["#287046", "#49d478", "#aeffba"];
+const DepartureContext = createContext<((href: string) => void) | null>(null);
+const glyphs = "01.:=+*#%@";
+const shades = ["#248e4c", "#39ff70", "#c2ffce"];
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 
 type Pointer = { x: number; y: number };
@@ -63,7 +63,7 @@ function createWipe(canvas: HTMLCanvasElement, pointer: { current: Pointer | nul
     if (width !== canvas.clientWidth || height !== canvas.clientHeight) {
       width = canvas.width = canvas.clientWidth;
       height = canvas.height = canvas.clientHeight;
-      cell = Math.max(11, Math.ceil(Math.sqrt(width * height / 8500)));
+      cell = Math.max(11, Math.ceil(Math.sqrt(width * height / 3500)));
       atlas = makeGlyphAtlas(cell);
       const columns = Math.ceil(width / cell);
       const rows = Math.ceil(height / cell);
@@ -105,9 +105,7 @@ function createWipe(canvas: HTMLCanvasElement, pointer: { current: Pointer | nul
     const front = progress * 1.42;
     const flow = now * 0.009;
     const radius = Math.min(230, Math.min(width, height) * 0.32);
-    const fullyCovered = revealing ? progress === 0 : progress === 1;
-    context.fillStyle = "#04100a";
-    if (fullyCovered) context.fillRect(0, 0, width, height);
+    context.fillStyle = "#020604";
 
     for (const tile of tiles) {
       const arrival = revealing ? 1 - tile.arrival : tile.arrival;
@@ -115,10 +113,8 @@ function createWipe(canvas: HTMLCanvasElement, pointer: { current: Pointer | nul
       const eased = distance * distance * (3 - 2 * distance);
       const coverage = revealing ? 1 - eased : eased;
       if (coverage === 0) continue;
-      if (!fullyCovered) {
-        context.globalAlpha = coverage;
-        context.fillRect(tile.x - cell / 2, tile.y - cell / 2, cell, cell);
-      }
+      context.globalAlpha = coverage * 0.94;
+      context.fillRect(tile.x - cell / 2, tile.y - cell / 2, cell, cell);
 
       const crest = 4 * eased * (1 - eased);
       const current = Math.sin(flow - tile.arrival * 9 + tile.depth);
@@ -135,193 +131,117 @@ function createWipe(canvas: HTMLCanvasElement, pointer: { current: Pointer | nul
       }
 
       const size = cell * (0.88 + crest * (0.08 + tile.depth * 0.12) + ripple * 0.25);
-      context.globalAlpha = coverage * clamp(0.24 + current * 0.12 + crest * 0.62 + ripple * 0.32);
+      context.globalAlpha = coverage * clamp(0.46 + current * 0.17 + crest * 0.44 + ripple * 0.32);
       context.drawImage(atlas, tile.glyph * cell, tile.depth * cell, cell, cell, x - size / 2, y - size / 2, size, size);
     }
   };
 }
 
-function currentPage() {
-  return window.location.pathname + window.location.search;
-}
-
-function prefersReducedMotion() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 function RouteCommit({ onCommit }: { onCommit: () => void }) {
   const pathname = usePathname();
-  const search = useSearchParams();
-  useLayoutEffect(onCommit, [onCommit, pathname, search]);
+  const query = useSearchParams().toString();
+  const route = `${pathname}?${query}`;
+  const previousRoute = useRef(route);
+
+  useLayoutEffect(() => {
+    if (previousRoute.current === route) return;
+    previousRoute.current = route;
+    onCommit();
+  }, [onCommit, route]);
+
   return null;
 }
 
 export function PageTransition({ children }: { children: ReactNode }) {
-  const router = useRouter();
   const canvas = useRef<HTMLCanvasElement>(null);
   const frame = useRef(0);
+  const fade = useRef<Animation | null>(null);
   const pointer = useRef<Pointer | null>(null);
-  const active = useRef(false);
-  const committedPage = useRef<string | null>(null);
-  const historyPage = useRef<string | null>(null);
-  const historyTimeout = useRef(0);
-  const reveal = useRef<(() => void) | null>(null);
-  const [routing, setRouting] = useState(false);
-  const [pending, startTransition] = useTransition();
 
-  const play = useCallback((navigateWhenCovered?: () => void) => {
-    const overlay = canvas.current;
-    if (!overlay || prefersReducedMotion()) return false;
-
+  const stop = useCallback(() => {
     cancelAnimationFrame(frame.current);
-    overlay.hidden = false;
+    fade.current?.cancel();
+    fade.current = null;
+    if (canvas.current) canvas.current.hidden = true;
+  }, []);
+
+  const play = useCallback((revealing: boolean) => {
+    stop();
+    const overlay = canvas.current;
+    if (!overlay || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
     const draw = createWipe(overlay, pointer);
-    if (!draw) {
-      overlay.hidden = true;
-      active.current = false;
-      reveal.current = null;
-      return false;
-    }
+    if (!draw) return;
 
-    active.current = true;
+    overlay.hidden = false;
+    const duration = revealing ? 480 : 380;
+    const coverDuration = 190;
+    fade.current = overlay.animate(revealing
+      ? [{ opacity: 1 }, { opacity: 0.95, offset: 0.42 }, { opacity: 0 }]
+      : [{ opacity: 0 }, { opacity: 0.88, offset: coverDuration / duration }, { opacity: 0 }], {
+      duration,
+      fill: "both",
+    });
+    fade.current.onfinish = stop;
+
     const start = performance.now();
-    let revealStart: number | null = null;
-    let covering = !!navigateWhenCovered;
-
-    reveal.current = () => {
-      reveal.current = null;
-      revealStart = performance.now();
-    };
-
     const tick = (time: number) => {
-      if (revealStart !== null) {
-        const progress = clamp((time - revealStart) / 620);
-        draw(progress, true);
-        if (progress === 1) {
-          overlay.hidden = true;
-          active.current = false;
-          return;
-        }
-      } else {
-        const progress = covering ? clamp((time - start) / 520) : 1;
-        draw(progress, false);
-        if (covering && progress === 1) {
-          covering = false;
-          navigateWhenCovered?.();
-        }
+      const elapsed = time - start;
+      if (elapsed >= duration) {
+        stop();
+        return;
       }
+      const progress = clamp(elapsed / (revealing ? duration : coverDuration));
+      draw(progress, revealing);
       frame.current = requestAnimationFrame(tick);
     };
-
     tick(start);
-    return true;
-  }, []);
+  }, [stop]);
 
-  const finishHistory = useCallback(() => {
-    window.clearTimeout(historyTimeout.current);
-    historyTimeout.current = 0;
-    historyPage.current = null;
-    reveal.current?.();
-  }, []);
+  const reveal = useCallback(() => play(true), [play]);
 
-  const onCommit = useCallback(() => {
-    committedPage.current = currentPage();
-    if (historyPage.current === committedPage.current) finishHistory();
-  }, [finishHistory]);
+  const depart = useCallback((href: string) => {
+    const current = new URL(window.location.href);
+    const destination = new URL(href, current);
+    if (destination.origin !== current.origin) return;
+    if (destination.pathname === current.pathname && destination.search === current.search) return;
+    play(false);
+  }, [play]);
 
-  useLayoutEffect(() => {
-    if (routing && !pending) {
-      setRouting(false);
-      if (!historyPage.current) reveal.current?.();
-    }
-  }, [pending, routing]);
-
-  useLayoutEffect(() => {
-    committedPage.current ??= currentPage();
-
-    const playArrival = () => {
-      if (play()) requestAnimationFrame(() => reveal.current?.());
-    };
-
-    if (document.documentElement.hasAttribute("data-ascii-arrival")) {
-      playArrival();
-      document.documentElement.removeAttribute("data-ascii-arrival");
-    }
-
-    const onHistory = () => {
-      const destination = currentPage();
-      if (destination === committedPage.current && !active.current) return;
-
-      window.clearTimeout(historyTimeout.current);
-      if (!play()) return;
-      historyPage.current = destination;
-      if (destination === committedPage.current) {
-        finishHistory();
-      } else {
-        historyTimeout.current = window.setTimeout(finishHistory, 8000);
-      }
-    };
-
-    const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) playArrival();
-    };
-
+  useEffect(() => {
     const trackPointer = ({ clientX, clientY }: PointerEvent) => {
       pointer.current = { x: clientX, y: clientY };
     };
-
-    window.addEventListener("popstate", onHistory, true);
-    window.addEventListener("pageshow", onPageShow);
+    window.addEventListener("pageshow", stop);
     window.addEventListener("pointermove", trackPointer, { passive: true });
-    window.addEventListener("pointerdown", trackPointer, { passive: true });
     return () => {
-      cancelAnimationFrame(frame.current);
-      window.clearTimeout(historyTimeout.current);
-      window.removeEventListener("popstate", onHistory, true);
-      window.removeEventListener("pageshow", onPageShow);
+      stop();
+      window.removeEventListener("pageshow", stop);
       window.removeEventListener("pointermove", trackPointer);
-      window.removeEventListener("pointerdown", trackPointer);
     };
-  }, [finishHistory, play]);
-
-  const navigate = useCallback((href: string, options?: NavigationOptions) => {
-    const destination = new URL(href, window.location.href);
-    const page = destination.pathname + destination.search;
-    if (destination.origin !== window.location.origin || page === currentPage() || prefersReducedMotion()) return false;
-    if (active.current) return true;
-
-    return play(() => {
-      const path = page + destination.hash;
-      const { replace, ...routerOptions } = options ?? {};
-      setRouting(true);
-      startTransition(() => {
-        if (replace) router.replace(path, routerOptions);
-        else router.push(path, routerOptions);
-      });
-    });
-  }, [play, router]);
+  }, [stop]);
 
   return (
-    <Navigation.Provider value={navigate}>
+    <DepartureContext.Provider value={depart}>
       <Suspense fallback={null}>
-        <RouteCommit onCommit={onCommit} />
+        <RouteCommit onCommit={reveal} />
       </Suspense>
       {children}
       <canvas
         ref={canvas}
         hidden
         aria-hidden="true"
-        className="fixed inset-0 z-[1000] h-full w-full"
+        className="pointer-events-none fixed inset-0 z-[1000] h-full w-full motion-reduce:hidden"
       />
-    </Navigation.Provider>
+    </DepartureContext.Provider>
   );
 }
 
 export function useAnimatedNavigation() {
   const router = useRouter();
-  const navigate = useContext(Navigation);
+  const depart = useContext(DepartureContext);
   return (href: string, options?: NavigationOptions) => {
-    if (navigate?.(href, options)) return;
+    depart?.(href);
     const { replace, ...routerOptions } = options ?? {};
     if (replace) router.replace(href, routerOptions);
     else router.push(href, routerOptions);
@@ -330,21 +250,22 @@ export function useAnimatedNavigation() {
 
 type TransitionLinkProps = Omit<ComponentProps<typeof Link>, "href"> & { href: string };
 
-export function TransitionLink({ href, onNavigate, replace, scroll, transitionTypes, ...props }: TransitionLinkProps) {
-  const navigate = useContext(Navigation);
+export function TransitionLink({ href, onNavigate, ...props }: TransitionLinkProps) {
+  const depart = useContext(DepartureContext);
+
   return (
     <Link
       {...props}
       href={href}
-      replace={replace}
-      scroll={scroll}
-      transitionTypes={transitionTypes}
       onNavigate={(event) => {
         let prevented = false;
-        onNavigate?.({ preventDefault: () => { prevented = true; event.preventDefault(); } });
-        if (!prevented && navigate?.(href, { replace, scroll, transitionTypes })) {
-          event.preventDefault();
-        }
+        onNavigate?.({
+          preventDefault() {
+            prevented = true;
+            event.preventDefault();
+          },
+        });
+        if (!prevented) depart?.(href);
       }}
     />
   );

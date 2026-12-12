@@ -51,3 +51,11 @@ export async function deleteSessionById(sessionId: number, userId: number): Prom
         throw new Error(`Failed to delete session with ID ${sessionId}: ${error}`);
     }
 }
+
+export async function findSessionByTranscriptionJobName(jobName: string){
+    return prisma.session.findFirst({
+        where: {
+            transcriptionJobName: jobName
+        }
+    })
+}

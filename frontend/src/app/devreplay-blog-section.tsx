@@ -58,7 +58,7 @@ export function DevReplayBlogSection() {
           Turn the bugs you chased and the fixes you found into dev notes worth coming back to.
           Capture what went wrong, what you tried, and what finally worked.
         </p>
-        <p>Open the folder to read a few example posts.</p>
+        <p className="devreplay-terminal-note"><span aria-hidden="true">&gt; </span>Open the folder to read example posts.</p>
       </div>
     </section>
   );

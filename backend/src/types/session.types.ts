@@ -5,6 +5,7 @@ export interface Session {
     status: string;
     recordingKey: string | null;
     transcriptionJobName: string | null;
+    legacyBlogMigratedAt: Date | null;
     transcriptKey: string | null;
     createdAt: Date;
 }

@@ -17,6 +17,7 @@ const items: Testimonial[] = [
 export const DevReplayFeatureWall = memo(function DevReplayFeatureWall({ playing = true }: { playing?: boolean }) {
   return (
     <div className="devreplay-feature-wall" data-theme="dark">
+      <p className="devreplay-terminal-note"><span aria-hidden="true">&gt; </span>From capture to playback</p>
       <h2>
         <WaveText text="Build it. Replay it." amplitude={0.16} stagger={0.045} color="#8cffad" />
       </h2>

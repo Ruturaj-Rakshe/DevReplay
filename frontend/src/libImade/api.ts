@@ -21,6 +21,7 @@ export async function serverApiFetch(path: string, options: RequestInit = {}) {
     }
 
     return fetch(`${API_BASE_URL}${path}`, {
+        signal: AbortSignal.timeout(12_000),
         ...options,
         headers,
         cache: "no-store"

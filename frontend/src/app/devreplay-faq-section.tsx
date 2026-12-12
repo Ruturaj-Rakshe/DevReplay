@@ -44,7 +44,7 @@ export function DevReplayFaqSection() {
         <h2 id="devreplay-faq-heading" tabIndex={-1}>
           <WaveText text="FAQs" amplitude={0.16} stagger={0.045} color="#8cffad" />
         </h2>
-        <p>Common questions about recording, replaying, and keeping notes on your coding sessions.</p>
+        <p className="devreplay-terminal-note"><span aria-hidden="true">&gt; </span>Help with recording, playback, and session notes.</p>
       </div>
       <BouncyAccordion
         items={questions}

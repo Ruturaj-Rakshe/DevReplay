@@ -65,7 +65,8 @@ export async function completeRecordingUpload(
 }
 
 export async function requestRecordingPlaybackUrl(
-    sessionId: number
+    sessionId: number,
+    signal?: AbortSignal
 ): Promise<RecordingPlaybackUrlResponse> {
     const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -78,6 +79,7 @@ export async function requestRecordingPlaybackUrl(
         {
             method: "GET",
             credentials: "include",
+            signal,
         }
     );
 

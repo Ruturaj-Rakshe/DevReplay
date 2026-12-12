@@ -1,103 +1,173 @@
-import { BookOpen, CheckCircle2, Clock3, Layers3, Video } from "lucide-react";
-import { TransitionLink as Link } from "@/components/ui/page-transition";
+﻿
+import {
+  CheckCircle2,
+  Layers3,
+  Video,
+  BookOpen,
+} from "lucide-react";
 import { redirect } from "next/navigation";
-import { Skiper52 } from "@/components/ui/skiper-ui/skiper52";
-import { Magnetic } from "@/components/motion/magnetic";
-import { BentoCard, BentoGrid } from "@/components/watermelon/bento-01/grid";
 import { WaveText } from "@/components/arc/wave-text/wave-text";
+import { Magnetic } from "@/components/motion/magnetic";
+import { AsciiFluid } from "@/components/ui/ascii-fluid";
+import { TransitionLink } from "@/components/ui/page-transition";
 import LogoutButton from "@/componentsMade/sessions/LogoutButton";
+import { plainNotes } from "@/lib/session-notes";
 import { hasSessionCookie, serverApiFetch } from "@/libImade/api";
 import type { Session } from "@/types/session.types";
-import { NewSessionTile } from "./new-session-tile";
+import type { Blog } from "@/types/blog.types";
+import { NewSessionButton } from "./new-session-button";
+import UnifiedSearch from "@/componentsMade/unifiedSearch/UnifiedSearch";
 import "./sessions-dashboard.css";
 
-const dateFormatter = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
+const dateFormatter = new Intl.DateTimeFormat("en", {
+  dateStyle: "medium",
+  timeZone: "UTC",
+});
 
 async function fetchSessions(): Promise<Session[]> {
   const response = await serverApiFetch("/api/sessions");
+
   if (response.status === 401) redirect("/login");
   if (!response.ok) throw new Error("Failed to fetch sessions");
+
+  return response.json();
+}
+
+async function fetchBlogs(): Promise<Blog[]> {
+  const response = await serverApiFetch("/api/blogs");
+
+  if (response.status === 401) redirect("/login");
+  if (!response.ok) throw new Error("Failed to fetch blogs");
+
   return response.json();
 }
 
 export default async function SessionsPage() {
   if (!(await hasSessionCookie())) redirect("/login");
-  const sessions = await fetchSessions();
-  const completed = sessions.filter(({ status }) => status === "completed").length;
+
+  const [sessions, blogs] = await Promise.all([
+    fetchSessions(),
+    fetchBlogs(),
+  ]);
+
+
+const visibleSessions = sessions.filter(
+    (session) => session.legacyBlogMigratedAt === null
+);
+
+
+  const recordingCards = visibleSessions.map((session) => ({
+    id: session.id,
+    type: "recording" as const,
+    title: session.title,
+    description: plainNotes(session.description).slice(0, 1800),
+    dateTime: session.createdAt,
+    dateLabel: dateFormatter.format(new Date(session.createdAt)),
+    completed: session.status === "completed",
+    hasRecording: Boolean(session.recordingKey),
+  }));
+
+  const blogCards = blogs.map((blog) => ({
+    id: blog.id,
+    type: "blog" as const,
+    title: blog.title,
+    description: plainNotes(blog.content).slice(0, 1800),
+    dateTime: blog.createdAt,
+    dateLabel: dateFormatter.format(new Date(blog.createdAt)),
+    completed: false,
+    hasRecording: false,
+  }));
+
+  const cards = [...recordingCards, ...blogCards].sort(
+    (a, b) =>
+      new Date(b.dateTime).getTime() -
+      new Date(a.dateTime).getTime()
+  );
+
+  const completed = visibleSessions.filter(
+    (session) => session.status === "completed"
+  ).length;
+
   const metrics = [
-    { label: "Total sessions", value: sessions.length, Icon: Layers3 },
-    { label: "In progress", value: sessions.length - completed, Icon: Clock3 },
-    { label: "Completed", value: completed, Icon: CheckCircle2 },
+    {
+      label: "Recordings",
+      value: visibleSessions.length,
+      Icon: Video,
+    },
+    {
+      label: "Blogs",
+      value: blogs.length,
+      Icon: BookOpen,
+    },
+    {
+      label: "Completed sessions",
+      value: completed,
+      Icon: CheckCircle2,
+    },
+    {
+      label: "Total documents",
+      value: cards.length,
+      Icon: Layers3,
+    },
   ];
 
   return (
-    <main className="sessions-dashboard bg-background text-foreground">
-      <BentoGrid className="sessions-bento">
-        <BentoCard className="session-tile session-banner bg-emerald-50 dark:bg-emerald-950/45">
-          <div className="session-banner-row">
-            <div>
-              <WaveText as="h1" text="My Coding Sessions" amplitude={0.16} color="#34d399" className="session-tile-heading session-page-heading" />
-              <p className="session-banner-description">
-                Keep your coding notes and screen recording tools in one place.
-              </p>
-            </div>
-            <LogoutButton />
-          </div>
-        </BentoCard>
+    <main className="sessions-dashboard relative isolate">
+      <AsciiFluid
+        className="fixed -z-10"
+        theme="dark"
+        charset=" .:-=+*#%@"
+        cellSize={14}
+        maxRenderPixels={1_000_000}
+        maxFps={30}
+        force={0.75}
+        brush={0.62}
+      />
 
-        {metrics.map(({ label, value, Icon }) => (
-          <BentoCard key={label} className="session-tile session-metric bg-card">
-            <div className="flex items-center justify-between gap-3">
-              <WaveText as="h2" text={label} amplitude={0.15} color="#34d399" className="session-tile-heading session-metric-heading" />
-              <Icon size={20} className="text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
+      <header className="session-dashboard-bar">
+        <dl
+          className="session-dashboard-stats"
+          aria-label="Library statistics"
+        >
+          {metrics.map(({ label, value, Icon }) => (
+            <div key={label}>
+              <dt>
+                <Icon size={16} aria-hidden="true" />
+                {label}
+              </dt>
+              <dd>{value}</dd>
             </div>
-            <p className="session-count tabular-nums">{value}</p>
-          </BentoCard>
-        ))}
+          ))}
+        </dl>
 
-        <BentoCard className="session-tile session-library bg-card">
-          <div className="flex items-center gap-3">
-            <BookOpen size={21} className="text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
-            <WaveText as="h2" text="Session library" amplitude={0.16} color="#34d399" className="session-tile-heading" />
-          </div>
-          {sessions.length === 0 ? (
-            <p className="session-library-empty rounded-xl border border-dashed border-border text-muted-foreground">
-              Your session notes will appear here. Create a session to get started.
-            </p>
-          ) : (
-            <Skiper52
-              className="session-library-list"
-              items={sessions.map((session) => ({
-                id: session.id,
-                href: `/sessions/${session.id}`,
-                title: session.title,
-                description: session.description,
-                dateTime: session.createdAt,
-                dateLabel: dateFormatter.format(new Date(session.createdAt)),
-                status: session.status === "completed" ? "Completed" : "In progress",
-              }))}
-            />
-          )}
-        </BentoCard>
+        <div className="session-dashboard-actions">
+          <NewSessionButton />
 
-        <div className="session-action-tiles">
-          <NewSessionTile />
-          <BentoCard className="session-tile session-action-tile bg-emerald-50 dark:bg-emerald-950/45">
-            <div className="flex items-center gap-3">
-              <Video size={21} className="text-emerald-700 dark:text-emerald-300" aria-hidden="true" />
-              <WaveText as="h2" text="Screen recorder" amplitude={0.16} color="#34d399" className="session-tile-heading" />
-            </div>
-            <p className="session-action-description">
-              Capture your screen with microphone audio, then watch the recording in your browser.
-            </p>
-            <Magnetic strength={0.25} className="w-fit">
-              <Link href="/sessions/new" className="session-action-button">
-                Record a session
-              </Link>
-            </Magnetic>
-          </BentoCard>
+          <Magnetic strength={0.25} className="w-fit">
+            <TransitionLink
+              href="/sessions/new"
+              className="session-action-button"
+            >
+              <Video size={16} aria-hidden="true" />
+              Record a video
+            </TransitionLink>
+          </Magnetic>
+
+          <LogoutButton />
         </div>
-      </BentoGrid>
+      </header>
+
+      <div className="session-dashboard-library">
+        <UnifiedSearch cards={cards}>
+          <WaveText
+            as="h1"
+            text="My Developer Library"
+            amplitude={0.16}
+            color="#34d399"
+            className="session-page-heading"
+          />
+        </UnifiedSearch>
+      </div>
     </main>
   );
 }
