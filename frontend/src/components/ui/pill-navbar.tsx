@@ -36,6 +36,16 @@ type SessionStatus = "guest" | "authenticated" | "unavailable";
 
 export function PillNavbar() {
   const pathname = usePathname();
+
+  if (pathname === "/login" || pathname === "/signup") {
+    return null;
+  }
+
+  return <PillNavbarContent />;
+}
+
+function PillNavbarContent() {
+  const pathname = usePathname();
   const lenis = useLenis();
   const navigate = useAnimatedNavigation();
   const isAuthPage = pathname === "/login" || pathname === "/signup";

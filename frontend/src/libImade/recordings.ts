@@ -8,15 +8,9 @@ type RecordingUploadUrlResponse = {
 export async function requestRecordingUploadUrl(
   sessionId: number
 ): Promise<RecordingUploadUrlResponse> {
-  const apiBaseUrl =
-    process.env.NEXT_PUBLIC_API_BASE_URL;
-
-  if (!apiBaseUrl) {
-    throw new Error("API base URL is not configured");
-  }
 
   const response = await fetch(
-    `${apiBaseUrl}/api/sessions/${sessionId}/recording/upload-url`,
+    `/api/sessions/${sessionId}/recording/upload-url`,
     {
       method: "POST",
       credentials: "include",
@@ -37,14 +31,9 @@ export async function completeRecordingUpload(
     sessionId: number,
     objectKey: string
 ) {
-    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-
-    if (!apiBaseUrl) {
-        throw new Error("API base URL is not configured");
-    }
 
     const response = await fetch(
-        `${apiBaseUrl}/api/sessions/${sessionId}/recording/complete`,
+        `/api/sessions/${sessionId}/recording/complete`,
         {
             method: "POST",
             credentials: "include",
@@ -68,14 +57,9 @@ export async function requestRecordingPlaybackUrl(
     sessionId: number,
     signal?: AbortSignal
 ): Promise<RecordingPlaybackUrlResponse> {
-    const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
-
-    if (!apiBaseUrl) {
-        throw new Error("API base URL is not configured");
-    }
 
     const response = await fetch(
-        `${apiBaseUrl}/api/sessions/${sessionId}/recording/playback-url`,
+        `/api/sessions/${sessionId}/recording/playback-url`,
         {
             method: "GET",
             credentials: "include",
