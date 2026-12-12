@@ -7,6 +7,7 @@ import authRoutes from './routes/authRoutes.js';
 import webhookRouter from "./routes/webhookRoutes.js";
 import blogRoutes from "./routes/blogRoutes.js";
 import { requireAuth } from "./middlewares/requireAuth.js";
+import { csrfProtection } from "./middlewares/csrfProtection.js";
 import searchRouter from "./routes/unifiedSearchRoutes.js";
 const app = express();
 
@@ -22,7 +23,9 @@ app.use(cors({
 }));
 
 app.use(express.json());
-app.use("/api/webhooks", webhookRouter)
+app.use("/api/webhooks", webhookRouter);
+
+app.use("/api", csrfProtection);
 app.use(sessionMiddleware);
 
 app.use("/api/sessions", sessionRoutes);
