@@ -10,10 +10,14 @@ import { requireAuth } from "./middlewares/requireAuth.js";
 import searchRouter from "./routes/unifiedSearchRoutes.js";
 const app = express();
 
+if (process.env.NODE_ENV === "production") {
+    app.set("trust proxy", 1);
+}
+
 const PORT = Number(process.env.PORT) || 5000;
 
 app.use(cors({
-    origin: "http://localhost:3000",
+    origin: process.env.FRONTEND_URL || "http://localhost:3000",
     credentials: true
 }));
 
@@ -26,6 +30,10 @@ app.use("/api/blogs", requireAuth, blogRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/search", searchRouter);
 
-app.listen(PORT, () => {
+const HOST = process.env.NODE_ENV === "production"
+    ? "127.0.0.1"
+    : "0.0.0.0";
+
+app.listen(PORT, HOST, () => {
     console.log(`Server is running on port ${PORT}`);
 });
